@@ -409,3 +409,12 @@ ul.nts,ol.nts{margin:2px 0;padding-left:1.2em}.nts li{margin:2px 0}
 .logdlg .form label{display:flex;flex-direction:column;gap:4px;font-size:.82rem}
 .logdlg .form input,.logdlg .form select{margin:0}
 @media(max-width:640px){.logt th:nth-child(2),.logt td:nth-child(2),.logt th:nth-child(5),.logt td:nth-child(5),.logt th:nth-child(6),.logt td:nth-child(6){display:none}.kvs,.logdlg .form{grid-template-columns:1fr}}
+
+/* further reading */
+.fread{margin-top:22px;padding:14px 16px;border-radius:14px;background:rgba(10,132,255,.07);border:1px solid rgba(10,132,255,.18)}
+.fread h3{margin:0 0 6px !important}
+.fread ul{margin:0 0 6px;padding-left:18px}
+.fread li{margin:3px 0}
+.fread a{color:#2f5bea;text-decoration:none;font-weight:600}
+.fread a:hover{text-decoration:underline}
+.fread p{margin:6px 0 0;font-size:.78rem}

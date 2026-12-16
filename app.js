@@ -256,7 +256,7 @@
     const mallLbl = () => { mall.textContent = allDone() ? 'Clear progress for this module' : 'I already know this: mark the whole module done'; };
     mallLbl(); mall.onclick = () => { const clr = allDone(); m.steps.forEach((_, k) => { if (clr) delete S.seen[sk(cid, mid, k)]; else S.seen[sk(cid, mid, k)] = 1; }); save(); route(); };
     const done = () => { mark(cid, mid, i); setNext(); };
-    ({ read: () => { box.innerHTML = st.html; }, hotspot: () => hotspot(box, st, done), cards: () => flash(box, st, done), quiz: () => quiz(box, st, `${cid}/${mid}/${i}`, done), case: () => caseStep(box, st, `${cid}/${mid}/${i}`, done), tool: () => TOOLS[st.tool].render(box) }[st.type])();
+    ({ read: () => { box.innerHTML = st.html + (m.steps.map(x => x.type).lastIndexOf('read') === i ? furtherReading(cid, mid) : ''); }, hotspot: () => hotspot(box, st, done), cards: () => flash(box, st, done), quiz: () => quiz(box, st, `${cid}/${mid}/${i}`, done), case: () => caseStep(box, st, `${cid}/${mid}/${i}`, done), tool: () => TOOLS[st.tool].render(box) }[st.type])();
     setNext();
     if (st.type === 'cards' || st.type === 'hotspot') { /* completion is signalled via done() */ if (S.seen[sk(cid, mid, i)]) setNext(); }
     scrollTo(0, 0);
@@ -575,6 +575,8 @@
       if (!m[4].trim()) { ta.value = v.slice(0, s0) + v.slice(p); ta.setSelectionRange(s0, s0); return; }
       const mark = m[3] ? (+m[3] + 1) + '. ' : '- '; const ins = '\n' + m[1] + mark; ta.value = v.slice(0, p) + ins + v.slice(p); ta.setSelectionRange(p + ins.length, p + ins.length); });
   }
+  const furtherReading = (cid, mid) => { const l = (window.MODREAD || {})[cid + '/' + mid]; if (!l || !l.length) return '';
+    return `<div class="fread"><h3>Further reading</h3><ul>${l.map(x => `<li><a href="${esc(x.u)}" target="_blank" rel="noopener noreferrer">${esc(x.t)}<span class="ext" aria-hidden="true"> \u2197</span></a></li>`).join('')}</ul><p class="meta">EyeWiki, American Academy of Ophthalmology. Opens in a new tab. Check each article's review date.</p></div>`; };
   const uid = () => Math.random().toString(36).slice(2, 9);
 
   function home() {
