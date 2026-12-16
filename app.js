@@ -677,8 +677,8 @@
         <label>Supervising surgeon<input name="s" placeholder="optional"></label></div></fieldset>
       <fieldset><legend>Procedure</legend><div class="form">
         <label>Category<select name="cat">${opts(cats)}</select></label>
-        <label>Procedure<select name="p"></select></label>
-        <label id="po" hidden>Procedure (free text)<input name="pt" placeholder="Type the procedure"></label>
+        <label>Procedure<input name="pt" placeholder="Type the procedure" required autocomplete="off"></label>
+        <label>Or choose from the list<select name="p"></select></label>
         <label>Fellow role<select name="r">${opts(ROLES)}</select></label>
         ${sel('an', ['Local', 'Local + sedation', 'General', 'Topical / none'], 'Anesthesia')}
         </div></fieldset>
@@ -714,15 +714,14 @@
         $('#ded', d).focus(); return;
       }
       const o = (a, v) => a.map(x => `<option${x === v ? ' selected' : ''}>${esc(x)}</option>`).join('');
-      const known = CATS[catOf(r)] && CATS[catOf(r)].includes(r.p);
       d.innerHTML = `<div class="card wide" role="dialog" aria-label="Edit case"><div class="dh"><h2>Edit case</h2><button type="button" class="x" id="dx" aria-label="Close">&#10005;</button></div>
         <form id="ef" class="logform"><div class="form">
           <label>Date<input type="date" name="d" value="${esc(r.d)}" required></label>
           <label>Age group<select name="age">${o(['Adult (\u2265 18)', 'Pediatric (< 18)'], r.age)}</select></label>
           <label>Laterality<select name="side">${o(['Right', 'Left', 'Bilateral', 'Not applicable'], r.side)}</select></label>
           <label>Category<select name="cat">${o(cats, catOf(r))}</select></label>
-          <label>Procedure<select name="p"></select></label>
-          <label id="epo" hidden>Procedure (free text)<input name="pt"></label>
+          <label>Procedure<input name="pt" value="${esc(r.p)}" required autocomplete="off"></label>
+          <label>Or choose from the list<select name="p"></select></label>
           <label>Role<select name="r">${o(ROLES, r.r)}</select></label>
           <label>Anesthesia<select name="an">${o(['Local', 'Local + sedation', 'General', 'Topical / none'], r.an)}</select></label>
           <label>Complications<select name="comp">${o(['None', 'Intraoperative', 'Postoperative (early)', 'Postoperative (late)'], r.comp || 'None')}</select></label>
@@ -731,14 +730,12 @@
           <div class="nl"><span class="nlh">Notes (non-identifying)</span><div class="ntbar" role="toolbar" aria-label="Format notes"><button type="button" data-f="ul">&bull; Bullets</button><button type="button" data-f="ol">1. Numbered</button><button type="button" data-f="b"><b>B</b></button><button type="button" data-f="i"><i>I</i></button></div><textarea name="n" rows="6" aria-label="Notes">${esc(r.n || '')}</textarea></div>
           <div class="dact"><span style="flex:1"></span><button class="btn alt" id="dcl" type="button">Cancel</button><button class="btn" type="submit">Save changes</button></div></form></div>`;
       document.body.appendChild(d);
-      const ef = $('#ef', d), ecs = ef.elements.cat, eps = ef.elements.p, epo = $('#epo', d), ept = ef.elements.pt;
-      const etog = () => { const on = eps.value === OTHER; epo.hidden = !on; ept.required = on; if (!on) ept.value = ''; };
-      const efill = sel => { eps.innerHTML = opts([...CATS[ecs.value], OTHER]); eps.value = sel; etog(); };
-      ecs.onchange = () => efill(CATS[ecs.value][0]); eps.onchange = etog;
-      if (known) efill(r.p); else { efill(OTHER); ept.value = r.p; }
+      const ef = $('#ef', d), ecs = ef.elements.cat, eps = ef.elements.p, ept = ef.elements.pt;
+      const efill = () => { eps.innerHTML = '<option value="">Choose from list&hellip;</option>' + opts(CATS[ecs.value]); eps.value = ''; };
+      ecs.onchange = efill; eps.onchange = () => { if (eps.value) { ept.value = eps.value; ept.focus(); } }; efill();
       notesBar(ef);
       $('#dx', d).onclick = () => logDlg(id); $('#dcl', d).onclick = () => logDlg(id); d.onclick = e => { if (e.target === d) close(); };
-      ef.onsubmit = e => { e.preventDefault(); const g = n => ef.elements[n].value.trim(); Object.assign(r, { d: g('d'), age: g('age'), side: g('side'), site: g('site'), s: g('s'), cat: g('cat'), p: eps.value === OTHER ? g('pt') : g('p'), r: g('r'), an: g('an'), comp: g('comp'), n: ef.elements.n.value.trim() }); save(); close(); boardPage(); };
+      ef.onsubmit = e => { e.preventDefault(); const g = n => ef.elements[n].value.trim(); Object.assign(r, { d: g('d'), age: g('age'), side: g('side'), site: g('site'), s: g('s'), cat: g('cat'), p: g('pt'), r: g('r'), an: g('an'), comp: g('comp'), n: ef.elements.n.value.trim() }); save(); close(); boardPage(); };
       ef.elements.d.focus();
     };
     let shown = rows;
@@ -753,11 +750,11 @@
     };
     if (rows.length) { $$('#lq,#lcat,#lrole,#lside,#lcomp,#lfrom,#lto,#lsort', el).forEach(x => { x.oninput = drawLog; x.onchange = drawLog; }); $('#lclr', el).onclick = () => { $$('.lfilter input,.lfilter select', el).forEach(x => { x.value = x.id === 'lsort' ? 'new' : ''; }); drawLog(); }; drawLog(); }
     const f = $('#lf', el), cs = f.elements.cat, ps = f.elements.p;
-    const po = $('#po', f), pt = f.elements.pt;
-    notesBar(f); const toggle = () => { const o = ps.value === OTHER; po.hidden = !o; pt.required = o; if (!o) pt.value = ''; };
-    const fill = () => { ps.innerHTML = opts([...CATS[cs.value], OTHER]); toggle(); };
-    cs.onchange = fill; ps.onchange = toggle; fill();
-    f.onsubmit = e => { e.preventDefault(); const g = n => f.elements[n].value.trim(); S.log.push({ id: uid(), d: g('d'), age: g('age'), side: g('side'), site: g('site'), s: g('s'), cat: g('cat'), p: ps.value === OTHER ? g('pt') : g('p'), r: g('r'), an: g('an'), comp: g('comp'), n: g('n') }); save(); boardPage(); };
+    const pt = f.elements.pt;
+    notesBar(f);
+    const fill = () => { ps.innerHTML = '<option value="">Choose from list&hellip;</option>' + opts(CATS[cs.value]); ps.value = ''; };
+    cs.onchange = fill; ps.onchange = () => { if (ps.value) { pt.value = ps.value; pt.focus(); } }; fill();
+    f.onsubmit = e => { e.preventDefault(); const g = n => f.elements[n].value.trim(); S.log.push({ id: uid(), d: g('d'), age: g('age'), side: g('side'), site: g('site'), s: g('s'), cat: g('cat'), p: g('pt'), r: g('r'), an: g('an'), comp: g('comp'), n: g('n') }); save(); boardPage(); };
     const c = $('#csv', el); if (c) c.onclick = () => { const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; const H = ['Date', 'Category', 'Procedure', 'Laterality', 'Age group', 'Role', 'Institution', 'Supervisor', 'Anesthesia', 'Complications', 'Notes']; const t = [H.join(','), ...shown.map(r => [r.d, catOf(r), r.p, r.side, r.age, r.r, r.site, r.s, r.an, r.comp, r.n].map(q).join(','))].join('\n'); const done = ok => { c.textContent = ok ? 'Copied ✓' : 'Copy CSV'; if (!ok) { let ta = $('#csvta', el); if (!ta) { ta = document.createElement('textarea'); ta.id = 'csvta'; ta.readOnly = true; ta.rows = 6; ta.style.cssText = 'width:100%;margin-top:10px'; c.after(ta); } ta.value = t; ta.select(); } }; try { navigator.clipboard.writeText(t).then(() => done(true), () => done(false)); } catch (err) { done(false); } };
   }
   const LV = { M: ['Required', 'req'], S: ['Should have', 'sho'], A: ['Additional', 'add'], E: ['Expected', 'exp'] };
