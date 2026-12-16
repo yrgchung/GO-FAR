@@ -235,23 +235,26 @@
     const c = course(cid), m = c && c.modules.find(x => x.id === mid); if (!m) return notFound();
     const i = Math.min(Math.max(+idx || 0, 0), m.steps.length - 1), st = m.steps[i];
     S.last = { c: cid, m: mid, i }; save();
-    const needsAction = st.type === 'quiz' || st.type === 'case';
-    if (!needsAction) mark(cid, mid, i);
+    const manual = st.type === 'read' || st.type === 'tool'; /* reading and tool steps are ticked by the learner */
     const prev = i > 0 ? `#/learn/${cid}/${mid}/${i - 1}` : `#/course/${cid}`;
     view.innerHTML = `<div class="crumbs"><a href="#/courses">Courses</a> › <a href="#/course/${cid}">${esc(c.title)}</a> › ${esc(m.title)}</div>
       <div class="learn">
         <aside class="card outline" aria-label="Module outline">${c.modules.map(mm => `<h4>${esc(mm.title)}</h4>${mm.steps.map((s, k) => `<a href="#/learn/${cid}/${mm.id}/${k}" class="${mm.id === mid && k === i ? 'on' : ''}"><span class="mini ${S.seen[sk(cid, mm.id, k)] ? 'done' : ''}"></span>${esc(s.title)}</a>`).join('')}`).join('')}</aside>
         <section class="card stage"><div class="kicker">${esc(m.title)} · Step ${i + 1} of ${m.steps.length}</div><h1>${esc(st.title)}</h1>${((window.QMOD || {})[cid + '/' + mid] || []).length ? `<p class="mpr"><button type="button" class="qlink" id="mpr">Practice ${(window.QMOD[cid + '/' + mid]).length} question-bank questions on this module &rarr;</button></p>` : ''}<div id="step"></div>
-          <div class="pager"><a class="btn alt" href="${prev}">← ${i > 0 ? 'Back' : 'Course'}</a><span id="nextSlot"></span></div></section>
+          <div class="pager"><a class="btn alt" href="${prev}">← ${i > 0 ? 'Back' : 'Course'}</a><span id="nextSlot"></span></div><p class="mall"><button type="button" class="qlink" id="mall"></button></p></section>
       </div>`;
     if ($('#mpr')) $('#mpr').onclick = () => { pr = { srcs: ['new', 'wrong', 'right'], lvs: [0, 1, 2], tops: null, n: 10, pool: null, i: 0, score: 0, ans: false, mod: cid + '/' + mid }; go('/practice'); };
     const box = $('#step'); const slot = $('#nextSlot');
     const last = i === m.steps.length - 1;
     const setNext = () => {
       const ok = S.seen[sk(cid, mid, i)];
-      slot.innerHTML = last ? `<a class="btn gold ${ok ? '' : 'dis'}" ${ok ? `href="#/course/${cid}"` : 'aria-disabled="true"'} style="${ok ? '' : 'opacity:.4;pointer-events:none'}">Finish module ✓</a>` : `<a class="btn" ${ok ? `href="#/learn/${cid}/${mid}/${i + 1}"` : 'aria-disabled="true"'} style="${ok ? '' : 'opacity:.4;pointer-events:none'}">Next →</a>`;
-      $$('.outline a', view).forEach((a, k) => 0); // outline updates on navigation
+      const chk = manual ? `<label class="mkread"><input type="checkbox" id="mkr" ${ok ? 'checked' : ''}> Mark as ${st.type === 'read' ? 'read' : 'done'}</label>` : (ok ? '<span class="mkread on">Completed</span>' : '<span class="mkread">Finish this step to complete it</span>');
+      slot.innerHTML = `${chk}<a class="btn ${last && ok ? 'gold' : ''}" href="${last ? '#/course/' + cid : `#/learn/${cid}/${mid}/${i + 1}`}">${last ? 'Back to course' : 'Next →'}</a>`;
+      const cb = $('#mkr', slot); if (cb) cb.onchange = () => { if (cb.checked) S.seen[sk(cid, mid, i)] = 1; else delete S.seen[sk(cid, mid, i)]; save(); const mm = $('.outline a.on .mini', view); if (mm) mm.classList.toggle('done', cb.checked); };
     };
+    const mall = $('#mall'), allDone = () => m.steps.every((_, k) => S.seen[sk(cid, mid, k)]);
+    const mallLbl = () => { mall.textContent = allDone() ? 'Clear progress for this module' : 'I already know this: mark the whole module done'; };
+    mallLbl(); mall.onclick = () => { const clr = allDone(); m.steps.forEach((_, k) => { if (clr) delete S.seen[sk(cid, mid, k)]; else S.seen[sk(cid, mid, k)] = 1; }); save(); route(); };
     const done = () => { mark(cid, mid, i); setNext(); };
     ({ read: () => { box.innerHTML = st.html; }, hotspot: () => hotspot(box, st, done), cards: () => flash(box, st, done), quiz: () => quiz(box, st, `${cid}/${mid}/${i}`, done), case: () => caseStep(box, st, `${cid}/${mid}/${i}`, done), tool: () => TOOLS[st.tool].render(box) }[st.type])();
     setNext();
