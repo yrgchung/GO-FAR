@@ -362,3 +362,10 @@ ul.nts,ol.nts{margin:2px 0;padding-left:1.2em}.nts li{margin:2px 0}
 }
 #view:focus,#view:focus-visible{outline:none}
 @media (min-width:981px){.top .search input{background:transparent;box-shadow:none}.top .search input:focus{background:var(--tint)}}
+
+/* reading tables in modules */
+.rt{width:100%;border-collapse:collapse;margin:10px 0 16px;font-size:.88rem;border-radius:12px;overflow:hidden}
+.rt th{background:rgba(10,132,255,.12);text-align:left;padding:8px 10px;font-weight:700}
+.rt td{padding:8px 10px;border-top:1px solid rgba(120,130,150,.22);vertical-align:top}
+.view h3, #view .rd h3{margin-top:16px}
+@media(max-width:640px){.rt{display:block;overflow-x:auto}}
