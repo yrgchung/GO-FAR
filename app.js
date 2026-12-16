@@ -663,6 +663,7 @@
     ({ log: logTab, clin: clinTab, surg: surgTab, did: didTab }[t])($('#bd', view));
   }
   const opts = a => a.map(x => `<option>${esc(x)}</option>`).join('');
+  let LOGTAB = null;
   function logTab(el) {
     const rows = [...S.log].sort((a, b) => b.d.localeCompare(a.d));
     const catOf = r => r.cat || Object.keys(CATS).find(c => CATS[c].includes(r.p)) || 'Other';
@@ -671,7 +672,8 @@
     const sel = (n, a, l) => `<label>${l}<select name="${n}">${opts(a)}</select></label>`;
     el.innerHTML = `<div class="callout warn"><h4>Privacy</h4><p>Do not enter patient names, record numbers, birth dates or other identifiers. Data stays in this browser only.</p></div>
       <p class="sample">Template modelled on ACGME-style fellowship case logs (date, role, category, procedure, laterality, age group). Replace the categories and procedure lists with the official ASOPRS log requirements once confirmed by programme leadership.</p>
-      <form id="lf" class="logform"><fieldset><legend>Case</legend><div class="form">
+      <div class="segs" role="tablist" aria-label="Surgical log"><button type="button" role="tab" id="tabAdd" class="seg">Add case</button><button type="button" role="tab" id="tabView" class="seg">View cases <span class="cnt">${rows.length}</span></button></div>
+      <div id="padd"><form id="lf" class="logform"><fieldset><legend>Case</legend><div class="form">
         <label>Date of surgery<input type="date" name="d" value="${today()}" required></label>
         ${sel('age', ['Adult (≥ 18)', 'Pediatric (< 18)'], 'Patient age group')}
         ${sel('side', ['Right', 'Left', 'Bilateral', 'Not applicable'], 'Laterality')}
@@ -687,8 +689,8 @@
       <fieldset><legend>Outcome</legend><div class="form">
         ${sel('comp', ['None', 'Intraoperative', 'Postoperative (early)', 'Postoperative (late)'], 'Complications')}
         <div class="nl" style="grid-column:1/-1"><span class="nlh">Notes (non-identifying)</span><div class="ntbar" role="toolbar" aria-label="Format notes"><button type="button" data-f="ul" title="Bulleted list">&bull; Bullets</button><button type="button" data-f="ol" title="Numbered list">1. Numbered</button><button type="button" data-f="b" title="Bold"><b>B</b></button><button type="button" data-f="i" title="Italic"><i>I</i></button></div><textarea name="n" rows="5" aria-label="Notes" placeholder="Learning points, technique, complications detail. Use the buttons for bullets, or start a line with - or 1."></textarea></div></div></fieldset>
-      <button class="btn" type="submit">Add case to log</button></form>
-      <h3>Summary by category</h3>
+      <button class="btn" type="submit">Add case to log</button></form></div>
+      <div id="pview"><h3>Summary by category</h3>
       ${sum.length ? `<table class="tbl"><thead><tr><th>Category</th><th>Primary surgeon</th><th>Assistant / teaching</th><th>Observer</th><th>Total</th></tr></thead><tbody>${sum.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td><b>${r[4]}</b></td></tr>`).join('')}<tr><td><b>All</b></td><td><b>${sum.reduce((a, r) => a + r[1], 0)}</b></td><td><b>${sum.reduce((a, r) => a + r[2], 0)}</b></td><td><b>${sum.reduce((a, r) => a + r[3], 0)}</b></td><td><b>${rows.length}</b></td></tr></tbody></table>` : '<p class="sample">No cases logged yet.</p>'}
       <h3>Logged cases</h3>
       ${rows.length ? `<div class="lfilter"><input type="search" id="lq" placeholder="Search procedure, notes, site, supervisor" aria-label="Search cases">
@@ -699,7 +701,7 @@
         <label>From<input type="date" id="lfrom"></label><label>To<input type="date" id="lto"></label>
         <select id="lsort" aria-label="Sort"><option value="new">Newest first</option><option value="old">Oldest first</option></select>
         <button type="button" class="btn alt" id="lclr">Clear</button></div>
-        <div class="meta" id="lcount" aria-live="polite"></div><div id="lt"></div><button class="btn alt" id="csv" type="button">Copy CSV</button>` : '<p class="sample">Cases you add appear here.</p>'}`;
+        <div class="meta" id="lcount" aria-live="polite"></div><div id="lt"></div><button class="btn alt" id="csv" type="button">Copy CSV</button>` : '<p class="sample">Cases you add appear here.</p>'}</div>`;
     const logDlg = (id, edit) => {
       const r = S.log.find(x => x.id === id); if (!r) return; document.querySelectorAll('.logdlg').forEach(x => x.remove());
       const d = document.createElement('div'); d.className = 'modal logdlg'; const close = () => d.remove();
@@ -740,6 +742,9 @@
       ef.onsubmit = e => { e.preventDefault(); const g = n => ef.elements[n].value.trim(); Object.assign(r, { d: g('d'), age: g('age'), side: g('side'), site: g('site'), s: g('s'), cat: g('cat'), p: g('pt'), r: g('r'), an: g('an'), comp: g('comp'), n: ef.elements.n.value.trim() }); save(); close(); boardPage(); };
       ef.elements.d.focus();
     };
+    const showTab = t => { $('#padd', el).hidden = t !== 'add'; $('#pview', el).hidden = t !== 'view'; $('#tabAdd', el).classList.toggle('on', t === 'add'); $('#tabView', el).classList.toggle('on', t === 'view'); $('#tabAdd', el).setAttribute('aria-selected', t === 'add'); $('#tabView', el).setAttribute('aria-selected', t === 'view'); LOGTAB = t; };
+    $('#tabAdd', el).onclick = () => showTab('add'); $('#tabView', el).onclick = () => showTab('view');
+    showTab(LOGTAB || (rows.length ? 'view' : 'add'));
     let shown = rows;
     const drawLog = () => {
       const lt = $('#lt', el); if (!lt) return; const v = id => $('#' + id, el).value, q = v('lq').trim().toLowerCase();
@@ -756,7 +761,7 @@
     notesBar(f);
     const fill = () => { ps.innerHTML = '<option value="">Choose from list&hellip;</option>' + opts(CATS[cs.value]); ps.value = ''; };
     cs.onchange = fill; ps.onchange = () => { if (ps.value) { pt.value = ps.value; pt.focus(); } }; fill();
-    f.onsubmit = e => { e.preventDefault(); const g = n => f.elements[n].value.trim(); S.log.push({ id: uid(), d: g('d'), age: g('age'), side: g('side'), site: g('site'), s: g('s'), cat: g('cat'), p: g('pt'), r: g('r'), an: g('an'), comp: g('comp'), n: g('n') }); save(); boardPage(); };
+    f.onsubmit = e => { e.preventDefault(); const g = n => f.elements[n].value.trim(); S.log.push({ id: uid(), d: g('d'), age: g('age'), side: g('side'), site: g('site'), s: g('s'), cat: g('cat'), p: g('pt'), r: g('r'), an: g('an'), comp: g('comp'), n: g('n') }); save(); LOGTAB = 'view'; boardPage(); };
     const c = $('#csv', el); if (c) c.onclick = () => { const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; const H = ['Date', 'Category', 'Procedure', 'Laterality', 'Age group', 'Role', 'Institution', 'Supervisor', 'Anesthesia', 'Complications', 'Notes']; const t = [H.join(','), ...shown.map(r => [r.d, catOf(r), r.p, r.side, r.age, r.r, r.site, r.s, r.an, r.comp, r.n].map(q).join(','))].join('\n'); const done = ok => { c.textContent = ok ? 'Copied ✓' : 'Copy CSV'; if (!ok) { let ta = $('#csvta', el); if (!ta) { ta = document.createElement('textarea'); ta.id = 'csvta'; ta.readOnly = true; ta.rows = 6; ta.style.cssText = 'width:100%;margin-top:10px'; c.after(ta); } ta.value = t; ta.select(); } }; try { navigator.clipboard.writeText(t).then(() => done(true), () => done(false)); } catch (err) { done(false); } };
   }
   const LV = { M: ['Required', 'req'], S: ['Should have', 'sho'], A: ['Additional', 'add'], E: ['Expected', 'exp'] };
