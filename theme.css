@@ -384,3 +384,28 @@ ul.nts,ol.nts{margin:2px 0;padding-left:1.2em}.nts li{margin:2px 0}
 .lfilter select,.lfilter input{padding:8px 10px;border-radius:12px;border:1px solid rgba(120,130,150,.35);background:rgba(255,255,255,.6);font:inherit;font-size:.88rem}
 .lfilter label{display:inline-flex;align-items:center;gap:6px;font-size:.82rem;color:var(--muted,#5b6475)}
 #lcount{margin:4px 0 8px}
+
+/* surgical log: compact rows + detail dialog */
+.logt{table-layout:fixed;width:100%}
+.logt th:nth-child(1){width:96px}.logt th:nth-child(4){width:120px}.logt th:nth-child(5){width:84px}.logt th:nth-child(6){width:130px}
+.logt td{overflow:hidden;text-overflow:ellipsis}
+.logt td.npv{white-space:nowrap;color:var(--muted,#5b6475)}
+.logt td:nth-child(3){white-space:normal}
+.lrow{cursor:pointer}.lrow:hover td,.lrow:focus-visible td{background:rgba(10,132,255,.08)}.lrow:focus-visible{outline:2px solid #3b5bfd;outline-offset:-2px}
+.logdlg{overflow:auto;padding:20px}
+.logdlg .card{width:min(560px,94vw);max-height:90vh;overflow:auto}
+.logdlg .card.wide{width:min(680px,94vw)}
+.logdlg .dh{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.logdlg .dh h2{margin:0 0 8px}
+.logdlg .dh .x{border:0;background:transparent;font-size:1rem;cursor:pointer;color:inherit}
+.kvs{display:grid;grid-template-columns:repeat(2,1fr);gap:8px 16px;margin:6px 0 4px}
+.kv span{display:block;font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted,#5b6475)}
+.kv b{font-weight:600}
+.nfull{background:rgba(120,130,150,.1);border-radius:12px;padding:10px 14px;line-height:1.5;word-break:break-word}
+.logdlg h4{margin:14px 0 6px}
+.dact{display:flex;gap:8px;align-items:center;margin-top:16px}
+.dng{color:#c92a2a}
+.logdlg .form{display:grid;grid-template-columns:repeat(2,1fr);gap:10px 14px}
+.logdlg .form label{display:flex;flex-direction:column;gap:4px;font-size:.82rem}
+.logdlg .form input,.logdlg .form select{margin:0}
+@media(max-width:640px){.logt th:nth-child(2),.logt td:nth-child(2),.logt th:nth-child(5),.logt td:nth-child(5),.logt th:nth-child(6),.logt td:nth-child(6){display:none}.kvs,.logdlg .form{grid-template-columns:1fr}}

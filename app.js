@@ -698,14 +698,58 @@
         <select id="lsort" aria-label="Sort"><option value="new">Newest first</option><option value="old">Oldest first</option></select>
         <button type="button" class="btn alt" id="lclr">Clear</button></div>
         <div class="meta" id="lcount" aria-live="polite"></div><div id="lt"></div><button class="btn alt" id="csv" type="button">Copy CSV</button>` : '<p class="sample">Cases you add appear here.</p>'}`;
+    const logDlg = (id, edit) => {
+      const r = S.log.find(x => x.id === id); if (!r) return; document.querySelectorAll('.logdlg').forEach(x => x.remove());
+      const d = document.createElement('div'); d.className = 'modal logdlg'; const close = () => d.remove();
+      const rowv = (k, v) => v ? `<div class="kv"><span>${k}</span><b>${esc(v)}</b></div>` : '';
+      if (!edit) {
+        d.innerHTML = `<div class="card" role="dialog" aria-label="Case details"><div class="dh"><h2>${esc(r.p)}</h2><button type="button" class="x" id="dx" aria-label="Close">&#10005;</button></div>
+          <div class="kvs">${rowv('Date', r.d)}${rowv('Category', catOf(r))}${rowv('Role', r.r)}${rowv('Side', r.side)}${rowv('Age group', r.age)}${rowv('Anesthesia', r.an)}${rowv('Complications', r.comp)}${rowv('Site', r.site)}${rowv('Supervisor', r.s)}</div>
+          <h4>Notes</h4><div class="nfull">${r.n ? fmtNotes(r.n) : '<span class="meta">No notes</span>'}</div>
+          <div class="dact"><button class="btn alt dng" id="ddel" type="button">Delete</button><span style="flex:1"></span><button class="btn alt" id="dcl" type="button">Close</button><button class="btn" id="ded" type="button">Edit</button></div></div>`;
+        document.body.appendChild(d);
+        $('#dx', d).onclick = close; $('#dcl', d).onclick = close; d.onclick = e => { if (e.target === d) close(); };
+        $('#ded', d).onclick = () => logDlg(id, true);
+        $('#ddel', d).onclick = () => ask('Delete this case from your log?', () => { S.log = S.log.filter(x => x.id !== id); save(); close(); boardPage(); }, 'Delete');
+        $('#ded', d).focus(); return;
+      }
+      const o = (a, v) => a.map(x => `<option${x === v ? ' selected' : ''}>${esc(x)}</option>`).join('');
+      const known = CATS[catOf(r)] && CATS[catOf(r)].includes(r.p);
+      d.innerHTML = `<div class="card wide" role="dialog" aria-label="Edit case"><div class="dh"><h2>Edit case</h2><button type="button" class="x" id="dx" aria-label="Close">&#10005;</button></div>
+        <form id="ef" class="logform"><div class="form">
+          <label>Date<input type="date" name="d" value="${esc(r.d)}" required></label>
+          <label>Age group<select name="age">${o(['Adult (\u2265 18)', 'Pediatric (< 18)'], r.age)}</select></label>
+          <label>Laterality<select name="side">${o(['Right', 'Left', 'Bilateral', 'Not applicable'], r.side)}</select></label>
+          <label>Category<select name="cat">${o(cats, catOf(r))}</select></label>
+          <label>Procedure<select name="p"></select></label>
+          <label id="epo" hidden>Procedure (free text)<input name="pt"></label>
+          <label>Role<select name="r">${o(ROLES, r.r)}</select></label>
+          <label>Anesthesia<select name="an">${o(['Local', 'Local + sedation', 'General', 'Topical / none'], r.an)}</select></label>
+          <label>Complications<select name="comp">${o(['None', 'Intraoperative', 'Postoperative (early)', 'Postoperative (late)'], r.comp || 'None')}</select></label>
+          <label>Institution / site<input name="site" value="${esc(r.site || '')}"></label>
+          <label>Supervising surgeon<input name="s" value="${esc(r.s || '')}"></label></div>
+          <div class="nl"><span class="nlh">Notes (non-identifying)</span><div class="ntbar" role="toolbar" aria-label="Format notes"><button type="button" data-f="ul">&bull; Bullets</button><button type="button" data-f="ol">1. Numbered</button><button type="button" data-f="b"><b>B</b></button><button type="button" data-f="i"><i>I</i></button></div><textarea name="n" rows="6" aria-label="Notes">${esc(r.n || '')}</textarea></div>
+          <div class="dact"><span style="flex:1"></span><button class="btn alt" id="dcl" type="button">Cancel</button><button class="btn" type="submit">Save changes</button></div></form></div>`;
+      document.body.appendChild(d);
+      const ef = $('#ef', d), ecs = ef.elements.cat, eps = ef.elements.p, epo = $('#epo', d), ept = ef.elements.pt;
+      const etog = () => { const on = eps.value === OTHER; epo.hidden = !on; ept.required = on; if (!on) ept.value = ''; };
+      const efill = sel => { eps.innerHTML = opts([...CATS[ecs.value], OTHER]); eps.value = sel; etog(); };
+      ecs.onchange = () => efill(CATS[ecs.value][0]); eps.onchange = etog;
+      if (known) efill(r.p); else { efill(OTHER); ept.value = r.p; }
+      notesBar(ef);
+      $('#dx', d).onclick = () => logDlg(id); $('#dcl', d).onclick = () => logDlg(id); d.onclick = e => { if (e.target === d) close(); };
+      ef.onsubmit = e => { e.preventDefault(); const g = n => ef.elements[n].value.trim(); Object.assign(r, { d: g('d'), age: g('age'), side: g('side'), site: g('site'), s: g('s'), cat: g('cat'), p: eps.value === OTHER ? g('pt') : g('p'), r: g('r'), an: g('an'), comp: g('comp'), n: ef.elements.n.value.trim() }); save(); close(); boardPage(); };
+      ef.elements.d.focus();
+    };
     let shown = rows;
     const drawLog = () => {
       const lt = $('#lt', el); if (!lt) return; const v = id => $('#' + id, el).value, q = v('lq').trim().toLowerCase();
       shown = rows.filter(r => (!q || [r.p, r.n, r.site, r.s, catOf(r), r.comp].join(' ').toLowerCase().includes(q)) && (!v('lcat') || catOf(r) === v('lcat')) && (!v('lrole') || r.r === v('lrole')) && (!v('lside') || r.side === v('lside')) && (!v('lcomp') || (v('lcomp') === '__any' ? r.comp && r.comp !== 'None' : (r.comp || 'None') === v('lcomp'))) && (!v('lfrom') || r.d >= v('lfrom')) && (!v('lto') || r.d <= v('lto')));
       if (v('lsort') === 'old') shown = [...shown].reverse();
       $('#lcount', el).textContent = shown.length === rows.length ? rows.length + ' cases' : shown.length + ' of ' + rows.length + ' cases';
-      lt.innerHTML = shown.length ? `<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Date</th><th>Category</th><th>Procedure</th><th>Side</th><th>Age</th><th>Role</th><th>Site / supervisor</th><th>Complications</th><th>Notes</th><th></th></tr></thead><tbody>${shown.map(r => `<tr><td>${r.d}</td><td>${esc(catOf(r))}</td><td>${esc(r.p)}</td><td>${esc(r.side || '')}</td><td>${esc((r.age || '').split(' ')[0])}</td><td>${r.r}</td><td>${esc([r.site, r.s].filter(Boolean).join(' / '))}</td><td>${esc(r.comp || '')}</td><td>${fmtNotes(r.n)}</td><td><button class="x" data-id="${r.id}" type="button" aria-label="Delete">✕</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="sample">No cases match these filters.</p>';
-      $$('.x', lt).forEach(b => b.onclick = () => { S.log = S.log.filter(r => r.id !== b.dataset.id); save(); boardPage(); });
+      const prev = n => { const t = String(n || '').replace(/\*\*|\*|^\s*([-\u2022]|\d+[.)])\s+/gm, '').replace(/\s*\n+\s*/g, ' ').trim(); return t; };
+      lt.innerHTML = shown.length ? `<p class="meta">Select a case to view, edit or delete it.</p><table class="tbl logt"><thead><tr><th>Date</th><th>Category</th><th>Procedure</th><th>Role</th><th>Side</th><th>Complications</th><th>Notes</th></tr></thead><tbody>${shown.map(r => `<tr class="lrow" tabindex="0" role="button" data-id="${r.id}" aria-label="Open case ${esc(r.p)} on ${r.d}"><td>${r.d}</td><td>${esc(catOf(r))}</td><td>${esc(r.p)}</td><td>${esc(r.r)}</td><td>${esc(r.side || '')}</td><td>${esc(r.comp || '')}</td><td class="npv">${r.n ? esc(prev(r.n)) : '<span class="meta">&mdash;</span>'}</td></tr>`).join('')}</tbody></table>` : '<p class="sample">No cases match these filters.</p>';
+      $$('.lrow', lt).forEach(tr => { const open = () => logDlg(tr.dataset.id); tr.onclick = open; tr.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } }; });
     };
     if (rows.length) { $$('#lq,#lcat,#lrole,#lside,#lcomp,#lfrom,#lto,#lsort', el).forEach(x => { x.oninput = drawLog; x.onchange = drawLog; }); $('#lclr', el).onclick = () => { $$('.lfilter input,.lfilter select', el).forEach(x => { x.value = x.id === 'lsort' ? 'new' : ''; }); drawLog(); }; drawLog(); }
     const f = $('#lf', el), cs = f.elements.cat, ps = f.elements.p;
