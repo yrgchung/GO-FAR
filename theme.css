@@ -377,3 +377,10 @@ ul.nts,ol.nts{margin:2px 0;padding-left:1.2em}.nts li{margin:2px 0}
 .mkread input{width:18px;height:18px;accent-color:#3b5bfd}
 .mkread.on{color:#16874a}
 .mall{margin:10px 0 0;text-align:right;font-size:.82rem}
+
+/* surgical log filters */
+.lfilter{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 6px}
+.lfilter input[type=search]{flex:1 1 240px;min-width:200px}
+.lfilter select,.lfilter input{padding:8px 10px;border-radius:12px;border:1px solid rgba(120,130,150,.35);background:rgba(255,255,255,.6);font:inherit;font-size:.88rem}
+.lfilter label{display:inline-flex;align-items:center;gap:6px;font-size:.82rem;color:var(--muted,#5b6475)}
+#lcount{margin:4px 0 8px}
